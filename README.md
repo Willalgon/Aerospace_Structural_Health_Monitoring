@@ -174,3 +174,15 @@ La variacion que podemos encontrar entre las diversas muestras se debe a ruido t
 ### no_vibration_quality.py:
 Con este archivo ensenamos metricas como la desviacion estandar (Ruido) la media y el RMS. 
 Tambien imprimimos un grafico (pegar).
+
+
+**No vibration**: Accelerometer sensor noise
+**Baseline**: Normal structural behavior
+**Ice vibration**: Mass accumulation simulation
+**One crack**: structural damage
+**Two cracks**: bigger structural damage
+
+
+
+EDA:
+

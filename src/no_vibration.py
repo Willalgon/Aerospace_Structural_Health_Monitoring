@@ -4,12 +4,12 @@ import time # Para medir tiempos
 
 PUERTO = 'COM3' # Puerto al que tenemos conectado el Elegoo
 BAUD_RATE = 115200 # velocidad de transmision en Baudios (bits por segundo). Debe coincidir con el microcontrolador
-DURATION_SECONDS = 15 # Tiempo capturando datos del sensor
+DURATION_SECONDS = 50 # Tiempo capturando datos del sensor
 
 ser = serial.Serial(PUERTO, BAUD_RATE) # Abrimos la conexion en el puerto que hemos especificado a la velocidad configurada
 time.sleep(2) # Esperamos 2 segundo tras abrir el puerto serie. Al abrirlo muchso microcontroladores se reinician
 
-print(f"Capturing baseline (0% vibration)")
+print(f"Capturing 0% vibration...")
 datos = [] # para almacenar las lecturas numericas
 inicio = time.time() # Guardamos el timestamp como punto de inicio
 
