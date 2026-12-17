@@ -1,0 +1,93 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\textfloatsep}{8pt}
+\setlength{\parskip}{3pt}
+
+\title{\vspace{-1.5cm}Damage detection on a 3D printed wing using vibrations and machine learning}
+\author{Giacomo Leardini, Guillermo Álvarez\\\small AI for Predictive Maintenance, Southern Utah University}
+\date{\vspace{-0.3cm}December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\section{Introduction}
+
+We chose this project because we thought it would be interesting extracting our own data better than choosing a random dataset about predictive maintenance from the internet. With the good equipment we have in the lab, we thought about producing a real situation where the vibration detection and health structural analysis would be good fit with a real and important problem. While flying a plane we could suffer different type of damages that could change the plane's vibration, causing bigger problems.
+
+We wanted to align this project as much as possible to a real situation. It was hard to simulate a real damage condition in different cases such as the ice, because with our little 3D boeing wing, we didn't have the possibility of recreating a real structural health monitoring. Otherwise, thanks to this project, we could use an accelerometer that made us work with real sensors and moving the data to our computer using Arduino. This is interesting because we are used to extract the data online and don't touch real sensor.
+
+Our objective was obtaining our own data and training our own models to classify our own health monitoring system without the help of any external service.
+
+We faced big problem with data leakage. All the AI models we trained obtained a perfect classification (100\% accuracy). This happened because we only had one recording of each case and every recording was very regular, so all the windows cut from the same recording looked almost the same. When windows from the same recording ended up in training and in test, the models only had to recognize the recording, not the state of the wing. We fixed it by measuring 2 more samples of each case, adding a little bit of artificial noise for simulating real conditions, and testing every model on a measurement it had never seen.
+
+\section{Setup and data}
+
+The wing is a small Boeing 737-800 wing that we designed in OpenSCAD and printed in 3D. We taped its base to the bed of a Bambu Lab printer, so the wing stands up and vibrates when the bed moves (Figure~\ref{fig:setup}). An ADXL345 accelerometer is taped on the tip of the wing and sends the data by I2C to an Elegoo Uno R3, that sends it to the computer by USB. We get the time and the acceleration in X, Y and Z about 77 times per second. The vibration is small, you almost can't see it in our videos, but the sensor picks it up well.
+
+We recorded 50 seconds of five cases: no vibration (sensor still), baseline (healthy wing), ice (we wrapped tape around the middle of the wing to add mass), one crack (a cut on the edge of the wing) and two cracks. Compared with the healthy wing, the vibration is 16\% stronger with ice and 32\% weaker with one crack, and with two cracks the wing vibrates almost in one direction.
+
+\begin{figure}[h]
+\centering
+\includegraphics[height=4.6cm]{../images/setup.jpg}\hspace{2mm}%
+\includegraphics[height=4.6cm]{../images/ice.jpg}\hspace{2mm}%
+\includegraphics[height=4.6cm]{../images/crack.jpg}
+\caption{Left: the setup, with the wing on the printer bed, the sensor on the tip and the Arduino next to it. Middle: ice case. Right: the crack.}
+\label{fig:setup}
+\end{figure}
+
+\section{Models}
+
+We cut every measurement in windows of 128 samples (about 1.7 s) with no overlap. The first measurement is used for training, the second one for validation and the third one for test, so the test is always a measurement the model has never seen. We trained three models:
+
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item A 1D CNN \cite{abdeljaber2017} that takes the raw signal (X, Y, Z and magnitude), with two convolutional layers and early stopping.
+\item An SVM with RBF kernel \cite{cortes1995} that uses 11 simple features of each window: RMS and peak to peak of each channel and the correlation between axes.
+\item An Isolation Forest \cite{liu2008} trained only with the healthy wing, to detect anything that is not normal.
+\end{itemize}
+
+\section{Results}
+
+\begin{table}[h]
+\centering
+\caption{Test accuracy depending on how we split the data.}
+\label{tab:res}
+\small
+\begin{tabular}{lccc}
+\toprule
+Model & Random split & Split in time & New measurement in test \\
+\midrule
+1D CNN & 100\% & 100\% & 91.9\% \\
+SVM (RBF) & 98.3\% & 100\% & 89.5\% \\
+Isolation Forest & -- & -- & 96.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:res} shows the problem we had at the beginning. If windows of the same measurement are in training and test (split at random or in time), the models get almost 100\%. When we test on a new measurement, the CNN gets 91.9\% and the SVM 89.5\%. The CNN mostly mixes up ice with the healthy wing and one crack with ice. The SVM is better on those, but it thinks 9 of the 30 two cracks windows are healthy. Both always detect when the sensor is still. The Isolation Forest finds 93 of the 94 damaged windows and gives 4 false alarms out of 30 healthy ones.
+
+\section{Conclusions}
+
+We built a cheap test bench with a 3D printed wing, a printer and an accelerometer, and we trained three models that classify the state of the wing with around 90\% accuracy. The most important thing we learned is that 100\% was not real: we had to test on a different measurement to get honest results \cite{kaufman2012} since we are working with time-series data and we cannot use each time-period as a sample. The Isolation Forest looks the most useful for maintenance, because it only needs data from the healthy wing. The next step would be recording more real tests on different days and with a higher sampling rate.
+
+\begin{thebibliography}{9}
+\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{abdeljaber2017} O.~Abdeljaber et al., ``Real-time vibration-based structural damage detection using one-dimensional convolutional neural networks,'' \emph{J. Sound Vib.}, vol.~388, pp.~154--170, 2017.
+\bibitem{cortes1995} C.~Cortes and V.~Vapnik, ``Support-vector networks,'' \emph{Mach. Learn.}, vol.~20, pp.~273--297, 1995.
+\bibitem{kaufman2012} S.~Kaufman et al., ``Leakage in data mining: formulation, detection, and avoidance,'' \emph{ACM TKDD}, vol.~6, no.~4, 2012.
+\bibitem{liu2008} F.~T. Liu, K.~M. Ting and Z.-H. Zhou, ``Isolation forest,'' in \emph{Proc. IEEE ICDM}, 2008, pp.~413--422.
+\end{thebibliography}
+
+\end{document}
