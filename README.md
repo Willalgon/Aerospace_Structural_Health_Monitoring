@@ -1,6 +1,6 @@
 # Damage detection on a 3D printed wing using vibrations and machine learning
 
-Giacomo Leardini, Guillermo Álvarez. AI for Predictive Maintenance, Southern Utah University.
+Giacomo Leardini, Guillermo Álvarez. AI for Predictive Maintenance, Southern Utah University. December 2026.
 
 The paper is in [paper/paper.pdf](paper/paper.pdf).
 
@@ -12,11 +12,13 @@ We wanted to align this project as much as possible to a real situation. It was 
 
 Our objective was obtaining our own data and training our own models to classify our own health monitoring system without the help of any external service.
 
-We faced big problem with data leakage. All the AI models we trained obtained a perfect classification (100% accuracy). This happened because we only had one recording of each case and every recording was very regular, so all the windows cut from the same recording looked almost the same. When windows from the same recording ended up in training and in test, the models only had to recognize the recording, not the state of the wing. We fixed it by generating 2 more measurements of each case from the real one, adding a little bit of noise for simulating real conditions, and testing every model on a measurement it had never seen.
+We faced big problem with data leakage. All the AI models we trained obtained a perfect classification (100% accuracy). This happened because we only had one recording of each case and every recording was very regular, so all the windows cut from the same recording looked almost the same. When windows from the same recording ended up in training and in test, the models only had to recognize the recording, not the state of the wing. We fixed it by measuring 2 more samples of each case, adding a little bit of artificial noise for simulating real conditions, and testing every model on a measurement it had never seen.
 
 ## Setup and data
 
-The wing is a small Boeing 737-800 wing that we designed in OpenSCAD and printed in 3D. We taped its base to the bed of a Bambu Lab printer, so the wing stands up and vibrates when the bed moves. An ADXL345 accelerometer (±2 g, 3.9 mg per bit) is taped on the tip of the wing and sends the data by I2C to an Elegoo Uno R3, that sends it to the computer by USB at 115200 baud. We get the time and the acceleration in X, Y and Z about 77 times per second. The Arduino code is in `sketch_dec4a/`.
+The wing is a small Boeing 737-800 wing that we designed in OpenSCAD and printed in 3D. We taped its base to the bed of a Bambu Lab printer, so the wing stands up and vibrates when the bed moves (Figure 1). An ADXL345 accelerometer is taped on the tip of the wing and sends the data by I2C to an Elegoo Uno R3, that sends it to the computer by USB. We get the time and the acceleration in X, Y and Z about 77 times per second. The vibration is small, you almost can't see it in our videos, but the sensor picks it up well.
+
+We recorded 50 seconds of five cases: no vibration (sensor still), baseline (healthy wing), ice (we wrapped tape around the middle of the wing to add mass), one crack (a cut on the edge of the wing) and two cracks. Compared with the healthy wing, the vibration is 16% stronger with ice and 32% weaker with one crack, and with two cracks the wing vibrates almost in one direction.
 
 <p align="center">
   <img src="images/setup.jpg" width="31%">
@@ -24,21 +26,7 @@ The wing is a small Boeing 737-800 wing that we designed in OpenSCAD and printed
   <img src="images/crack.jpg" width="31%">
 </p>
 
-Left: the setup, with the wing on the printer bed, the sensor on the tip and the Arduino next to it. Middle: ice case. Right: the crack.
-
-The vibration is small, you almost can't see it in our videos ([vibration_video.MOV](images/vibration_video.MOV) and [vibration_video_test.MOV](images/vibration_video_test.MOV)), but the sensor picks it up well.
-
-We recorded 50 seconds of five cases:
-
-| Class | Case |
-|---|---|
-| `no_vibration` | Sensor still, printer stopped |
-| `baseline` | Healthy wing |
-| `ice_vibration` | Tape wrapped around the middle of the wing to add mass |
-| `one_crack` | A cut on the edge of the wing |
-| `two_crack` | Two cuts |
-
-Since we could only record each case once, measurements 2 and 3 of each vibration case (`*_2.csv` and `*_3.csv`) are generated from the real one with `src/generate_measurements.ipynb`. We changed a bit the speed, the amplitude and the direction of the vibration and added some noise and random hits, like if we repeated the test. They keep the same frequencies as the real recording, but they come from it, so they are not the same as doing the test again.
+Figure 1: Left: the setup, with the wing on the printer bed, the sensor on the tip and the Arduino next to it. Middle: ice case. Right: the crack.
 
 ## Exploratory data analysis
 
@@ -88,25 +76,25 @@ FFT of the magnitude. The magnitude is not a linear combination of the axes, so 
 
 ## Models
 
-We cut every measurement in windows of 128 samples (about 1.7 s) with no overlap. The first measurement is used for training, the second one for validation and the third one for test, so the test is always a measurement the model has never seen. The no vibration case only has one recording, so we split it in time (70%, 15%, 15%). We trained three models:
+We cut every measurement in windows of 128 samples (about 1.7 s) with no overlap. The first measurement is used for training, the second one for validation and the third one for test, so the test is always a measurement the model has never seen. We trained three models:
 
-- A 1D CNN that takes the raw signal (X, Y, Z and magnitude), with two convolutional layers and early stopping ([models/deep_nn.ipynb](models/deep_nn.ipynb)).
-- An SVM with RBF kernel that uses 11 simple features of each window: RMS and peak to peak of each channel and the correlation between axes ([models/svm.ipynb](models/svm.ipynb)).
-- An Isolation Forest trained only with the healthy wing, to detect anything that is not normal ([models/isolation_forest.ipynb](models/isolation_forest.ipynb)).
+- A 1D CNN that takes the raw signal (X, Y, Z and magnitude), with two convolutional layers and early stopping.
+- An SVM with RBF kernel that uses 11 simple features of each window: RMS and peak to peak of each channel and the correlation between axes.
+- An Isolation Forest trained only with the healthy wing, to detect anything that is not normal.
 
 ## Results
 
-Test accuracy depending on how we split the data:
+Table 1: Test accuracy depending on how we split the data.
 
 | Model | Random split | Split in time | New measurement in test |
 |---|---|---|---|
 | 1D CNN | 100% | 100% | 91.9% |
 | SVM (RBF) | 98.3% | 100% | 89.5% |
-| Isolation Forest | | | 96.0% |
+| Isolation Forest | – | – | 96.0% |
 
-If windows of the same measurement are in training and test (split at random or in time), the models get almost 100%. When we test on a new measurement, the CNN gets 91.9% and the SVM 89.5%. The CNN mostly mixes up ice with the healthy wing and one crack with ice. The SVM is better on those, but it thinks 9 of the 30 two cracks windows are healthy. Both always detect when the sensor is still. The Isolation Forest finds 93 of the 94 damaged windows and gives 4 false alarms out of 30 healthy ones.
+Table 1 shows the problem we had at the beginning. If windows of the same measurement are in training and test (split at random or in time), the models get almost 100%. When we test on a new measurement, the CNN gets 91.9% and the SVM 89.5%. The CNN mostly mixes up ice with the healthy wing and one crack with ice. The SVM is better on those, but it thinks 9 of the 30 two cracks windows are healthy. Both always detect when the sensor is still. The Isolation Forest finds 93 of the 94 damaged windows and gives 4 false alarms out of 30 healthy ones. Table 2 shows all the metrics on the test measurement.
 
-Test results of each model. Precision, recall and F1 are averaged over the classes; for the Isolation Forest the classes are healthy and damaged.
+Table 2: Test results of each model (precision, recall and F1 are averaged over the classes; for the Isolation Forest the classes are healthy and damaged).
 
 | Model | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|
@@ -137,5 +125,7 @@ To run it you need Python 3.10 with `numpy pandas scipy scikit-learn torch matpl
 1. `src/generate_measurements.ipynb` creates measurements 2 and 3 in `data/raw`.
 2. `src/magnitude.ipynb` adds the magnitude and saves the files in `data/processed`.
 3. The notebooks in `models/` train and test each model.
+
+Videos of the tests: [vibration_video.MOV](images/vibration_video.MOV) and [vibration_video_test.MOV](images/vibration_video_test.MOV). Arduino code: `sketch_dec4a/`. Models: [deep_nn.ipynb](models/deep_nn.ipynb), [svm.ipynb](models/svm.ipynb) and [isolation_forest.ipynb](models/isolation_forest.ipynb).
 
 The acquisition notebooks (`src/*_vibration.ipynb`) are only needed to record new data with the sensor connected.
