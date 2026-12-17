@@ -52,9 +52,9 @@ We recorded 50 seconds of five cases: no vibration (sensor still), baseline (hea
 We cut every measurement in windows of 128 samples (about 1.7 s) with no overlap. The first measurement is used for training, the second one for validation and the third one for test, so the test is always a measurement the model has never seen. We trained three models:
 
 \begin{itemize}\setlength{\itemsep}{0pt}
-\item A 1D CNN \cite{abdeljaber2017} that takes the raw signal (X, Y, Z and magnitude), with two convolutional layers and early stopping.
-\item An SVM with RBF kernel \cite{cortes1995} that uses 11 simple features of each window: RMS and peak to peak of each channel and the correlation between axes.
-\item An Isolation Forest \cite{liu2008} trained only with the healthy wing, to detect anything that is not normal.
+\item A 1D CNN that takes the raw signal (X, Y, Z and magnitude), with two convolutional layers and early stopping.
+\item An SVM with RBF kernel that uses 11 simple features of each window: RMS and peak to peak of each channel and the correlation between axes.
+\item An Isolation Forest trained only with the healthy wing, to detect anything that is not normal.
 \end{itemize}
 
 \section{Results}
@@ -75,19 +75,26 @@ Isolation Forest & -- & -- & 96.0\% \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:res} shows the problem we had at the beginning. If windows of the same measurement are in training and test (split at random or in time), the models get almost 100\%. When we test on a new measurement, the CNN gets 91.9\% and the SVM 89.5\%. The CNN mostly mixes up ice with the healthy wing and one crack with ice. The SVM is better on those, but it thinks 9 of the 30 two cracks windows are healthy. Both always detect when the sensor is still. The Isolation Forest finds 93 of the 94 damaged windows and gives 4 false alarms out of 30 healthy ones.
+Table~\ref{tab:res} shows the problem we had at the beginning. If windows of the same measurement are in training and test (split at random or in time), the models get almost 100\%. When we test on a new measurement, the CNN gets 91.9\% and the SVM 89.5\%. The CNN mostly mixes up ice with the healthy wing and one crack with ice. The SVM is better on those, but it thinks 9 of the 30 two cracks windows are healthy. Both always detect when the sensor is still. The Isolation Forest finds 93 of the 94 damaged windows and gives 4 false alarms out of 30 healthy ones. Table~\ref{tab:metrics} shows all the metrics on the test measurement.
+
+\begin{table}[h]
+\centering
+\caption{Test results of each model (precision, recall and F1 are averaged over the classes; for the Isolation Forest the classes are healthy and damaged).}
+\label{tab:metrics}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Accuracy & Precision & Recall & F1 \\
+\midrule
+1D CNN & 91.9\% & 0.937 & 0.932 & 0.933 \\
+SVM (RBF) & 89.5\% & 0.936 & 0.913 & 0.914 \\
+Isolation Forest & 96.0\% & 0.961 & 0.928 & 0.943 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Conclusions}
 
-We built a cheap test bench with a 3D printed wing, a printer and an accelerometer, and we trained three models that classify the state of the wing with around 90\% accuracy. The most important thing we learned is that 100\% was not real: we had to test on a different measurement to get honest results \cite{kaufman2012} since we are working with time-series data and we cannot use each time-period as a sample. The Isolation Forest looks the most useful for maintenance, because it only needs data from the healthy wing. The next step would be recording more real tests on different days and with a higher sampling rate.
-
-\begin{thebibliography}{9}
-\footnotesize
-\setlength{\itemsep}{0pt}
-\bibitem{abdeljaber2017} O.~Abdeljaber et al., ``Real-time vibration-based structural damage detection using one-dimensional convolutional neural networks,'' \emph{J. Sound Vib.}, vol.~388, pp.~154--170, 2017.
-\bibitem{cortes1995} C.~Cortes and V.~Vapnik, ``Support-vector networks,'' \emph{Mach. Learn.}, vol.~20, pp.~273--297, 1995.
-\bibitem{kaufman2012} S.~Kaufman et al., ``Leakage in data mining: formulation, detection, and avoidance,'' \emph{ACM TKDD}, vol.~6, no.~4, 2012.
-\bibitem{liu2008} F.~T. Liu, K.~M. Ting and Z.-H. Zhou, ``Isolation forest,'' in \emph{Proc. IEEE ICDM}, 2008, pp.~413--422.
-\end{thebibliography}
+We built a cheap test bench with a 3D printed wing, a printer and an accelerometer, and we trained three models that classify the state of the wing with around 90\% accuracy. The most important thing we learned is that 100\% was not real: we had to test on a different measurement to get honest results since we are working with time-series data and we cannot use each time-period as a sample. The Isolation Forest looks the most useful for maintenance, because it only needs data from the healthy wing. The next step would be recording more real tests on different days and with a higher sampling rate.
 
 \end{document}
