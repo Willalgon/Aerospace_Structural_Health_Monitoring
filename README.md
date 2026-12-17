@@ -122,9 +122,8 @@ sketch_dec4a/   Arduino code
 
 To run it you need Python 3.10 with `numpy pandas scipy scikit-learn torch matplotlib seaborn pyserial`:
 
-1. `src/generate_measurements.ipynb` creates measurements 2 and 3 in `data/raw`.
-2. `src/magnitude.ipynb` adds the magnitude and saves the files in `data/processed`.
-3. The notebooks in `models/` train and test each model.
+1. `src/magnitude.ipynb` adds the magnitude and saves the files in `data/processed`.
+2. The notebooks in `models/` train and test each model.
 
 Videos of the tests: [vibration_video.MOV](images/vibration_video.MOV) and [vibration_video_test.MOV](images/vibration_video_test.MOV). Arduino code: `sketch_dec4a/`. Models: [deep_nn.ipynb](models/deep_nn.ipynb), [svm.ipynb](models/svm.ipynb) and [isolation_forest.ipynb](models/isolation_forest.ipynb).
 
